@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "id": "iserrano.weather",
+  "name": "Weather (Celsius)",
+  "version": "1.1.0",
+  "author": "iserrano",
+  "description": "Celsius-only weather pill with the temperature shown in the bar",
+  "kinds": [
+    "bar-widget"
+  ],
+  "entryPoints": {
+    "barWidget": "BarWidget.qml"
+  },
+  "barWidget": {
+    "displayName": "Weather (Celsius)",
+    "description": "Celsius-only weather pill with the temperature shown in the bar",
+    "category": "Info",
+    "allowMultiple": false,
+    "settingsForm": "weatherSettings"
+  },
+  "omarchy": {
+    "clonedFrom": "omarchy.weather"
+  }
+}
