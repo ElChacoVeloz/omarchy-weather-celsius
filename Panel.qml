@@ -63,7 +63,9 @@ Panel {
   }
 
   function setCenterHoverRevealSuppressed(value) {
-    if (root.bar && "centerHoverRevealSuppressed" in root.bar)
+    if (root.bar && typeof root.bar.setCenterHoverRevealSuppressed === "function")
+      root.bar.setCenterHoverRevealSuppressed(value)
+    else if (root.bar && "centerHoverRevealSuppressed" in root.bar)
       root.bar.centerHoverRevealSuppressed = value
   }
 
@@ -133,6 +135,7 @@ Panel {
   readonly property var current: (hasConfiguredCoordinates && openMeteoCurrent) ? openMeteoCurrent : ((report && report.current_condition && report.current_condition[0]) ? report.current_condition[0] : openMeteoCurrent)
   readonly property var areaInfo: report && report.nearest_area && report.nearest_area[0] ? report.nearest_area[0] : null
   readonly property var forecastDays: buildForecastDays()
+  readonly property var hourlyForecast: Model.openMeteoHourlyForecast(dailyForecastReport, Qt.formatDateTime(new Date(), "yyyy-MM-ddTHH:mm"))
   readonly property string reportCountry: areaInfo && areaInfo.country && areaInfo.country[0] ? areaInfo.country[0].value : ""
 
   // Forced to Celsius only — no Fahrenheit fallback, regardless of locale,
@@ -183,6 +186,8 @@ Panel {
       + "?latitude=" + encodeURIComponent(String(lat))
       + "&longitude=" + encodeURIComponent(String(lon))
       + "&daily=weather_code,temperature_2m_max,temperature_2m_min"
+      + "&hourly=temperature_2m,weather_code,is_day"
+      + "&forecast_hours=8"
       + "&current=temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,weather_code,is_day"
       + "&forecast_days=4"
       + "&timezone=auto"
@@ -322,6 +327,15 @@ Panel {
   // Representative icon for a forecast day: the hourly entry nearest noon.
   function dayIcon(day) {
     return Model.dayIcon(day)
+  }
+
+  // Bare degree value and day/night-aware icon for an hourly forecast entry.
+  function bareTempForHour(hour) {
+    return Model.bareTempForHour(hour, useImperial)
+  }
+
+  function hourIcon(hour) {
+    return Model.hourIcon(hour)
   }
 
   function iconForOpenMeteoCode(code) {
@@ -804,7 +818,74 @@ Panel {
 
       // ---- Divider between current conditions and forecast.
       Rectangle {
-        visible: root.forecastDays.length > 0
+        visible: root.hourlyForecast.length > 0 || root.forecastDays.length > 0
+        width: parent.width
+        height: Style.spacing.hairline
+        color: root.bar.foreground
+        opacity: 0.12
+      }
+
+      // ---- Hourly row: the next 5 hours, each cell an hour label over an
+      //      icon + temperature pair. Only Open-Meteo carries hourly data, so
+      //      the row hides when running on the wttr.in fallback alone.
+      Item {
+        visible: root.hourlyForecast.length > 0
+        width: parent.width
+        height: hourlyRow.height
+
+        Row {
+          id: hourlyRow
+          anchors.horizontalCenter: parent.horizontalCenter
+          spacing: Style.space(32)
+
+          Repeater {
+            model: root.hourlyForecast
+
+            Column {
+              required property var modelData
+              required property int index
+              spacing: Style.space(4)
+
+              Text {
+                textFormat: Text.PlainText
+                anchors.horizontalCenter: parent.horizontalCenter
+                text: modelData.hourLabel
+                color: Qt.darker(root.bar.foreground, 1.4)
+                font.family: root.bar.fontFamily
+                font.pixelSize: Style.font.caption
+                font.letterSpacing: 1
+              }
+
+              Row {
+                anchors.horizontalCenter: parent.horizontalCenter
+                spacing: Style.space(6)
+
+                Text {
+                  textFormat: Text.PlainText
+                  anchors.verticalCenter: parent.verticalCenter
+                  text: root.hourIcon(modelData)
+                  color: root.bar.foreground
+                  font.family: root.bar.fontFamily
+                  font.pixelSize: Style.font.title
+                }
+
+                Text {
+                  textFormat: Text.PlainText
+                  anchors.verticalCenter: parent.verticalCenter
+                  text: root.bareTempForHour(modelData)
+                  color: root.bar.foreground
+                  font.family: root.bar.fontFamily
+                  font.pixelSize: Style.font.body
+                }
+              }
+            }
+          }
+        }
+      }
+
+      // ---- Divider between the hourly row and the daily forecast.
+      Rectangle {
+        visible: root.hourlyForecast.length > 0 && root.forecastDays.length > 0
         width: parent.width
         height: Style.spacing.hairline
         color: root.bar.foreground

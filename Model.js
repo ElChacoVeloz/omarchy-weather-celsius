@@ -106,7 +106,7 @@ function countryUsesImperial(countryName) {
     .replace(/[._-]+/g, " ")
     .toLowerCase()
   if (!country) return null
-  if (country === "us1" || country === "usa1" || country === "united states1" || country === "united states of america1") return true
+  if (country === "us" || country === "usa" || country === "united states" || country === "united states of america") return true
   if (country === "liberia" || country === "myanmar" || country === "burma") return true
   return false
 }
@@ -206,6 +206,46 @@ function buildForecastDays(report, dailyForecastReport, todayString) {
   return days.length > 0 ? days : wttrNextForecastDays(report, todayString)
 }
 
+// Open-Meteo hourly block → the next 5 future hours, normalized for the
+// panel. `nowString` is the local time as "yyyy-MM-ddTHH:mm"; entries at or
+// before it (i.e. the in-progress hour) are skipped so the row is strictly
+// upcoming. Open-Meteo reports metric (°C).
+function openMeteoHourlyForecast(dailyForecastReport, nowString) {
+  var hourly = dailyForecastReport && dailyForecastReport.hourly ? dailyForecastReport.hourly : null
+  if (!hourly || !hourly.time) return []
+
+  var now = String(nowString || "")
+  var result = []
+  for (var i = 0; i < hourly.time.length && result.length < 5; ++i) {
+    var time = String(hourly.time[i])
+    if (now && time <= now) continue
+
+    var tempC = hourly.temperature_2m ? hourly.temperature_2m[i] : ""
+    result.push({
+      time: time,
+      hourLabel: time.slice(11, 16),
+      tempC: roundedTemp(tempC),
+      tempF: roundedTemp(celsiusToFahrenheit(tempC)),
+      openMeteoWeatherCode: hourly.weather_code ? hourly.weather_code[i] : null,
+      isDay: hourly.is_day ? hourly.is_day[i] : 1
+    })
+  }
+  return result
+}
+
+function bareTempForHour(hour, useImperial) {
+  if (!hour) return ""
+  var v = useImperial ? hour.tempF : hour.tempC
+  if (v === undefined || v === null || v === "") return ""
+  return v + "°"
+}
+
+function hourIcon(hour) {
+  if (!hour) return ""
+  if (hour.openMeteoWeatherCode === undefined || hour.openMeteoWeatherCode === null) return ""
+  return iconForOpenMeteoCode(hour.openMeteoWeatherCode, Number(hour.isDay) === 0)
+}
+
 function bareTempForDay(day, kind, useImperial) {
   if (!day) return ""
   var v = useImperial
@@ -287,6 +327,9 @@ if (typeof module !== "undefined") {
     weatherResponseCompletesSave: weatherResponseCompletesSave,
     wttrNextForecastDays: wttrNextForecastDays,
     buildForecastDays: buildForecastDays,
+    openMeteoHourlyForecast: openMeteoHourlyForecast,
+    bareTempForHour: bareTempForHour,
+    hourIcon: hourIcon,
     bareTempForDay: bareTempForDay,
     dayIcon: dayIcon,
     iconForOpenMeteoCode: iconForOpenMeteoCode,
