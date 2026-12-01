@@ -128,6 +128,27 @@ Panel {
   // Shared hero/bar icon state, updated with each successful weather response.
   property string label: ""
 
+  // System IANA timezone for open-meteo. "timezone=auto" combined with the
+  // full parameter set gets a 403 from open-meteo, and the hourly/daily
+  // comparisons below use the machine's local clock anyway.
+  property string systemTimezone: ""
+
+  Process {
+    id: timezoneProc
+    running: true
+    command: ["timedatectl", "show", "-p", "Timezone", "--value"]
+    stdout: StdioCollector {
+      waitForEnd: true
+      onStreamFinished: {
+        var tz = String(text || "").trim()
+        if (/^[A-Za-z0-9_+\-\/]{1,64}$/.test(tz)) root.systemTimezone = tz
+        // Runs either way: an unknown timezone falls back to "auto".
+        root.dailyForecastRetries = 0
+        Qt.callLater(root.refreshDailyForecast, null)
+      }
+    }
+  }
+
   // wttr's current conditions when available; open-meteo's (bundled with the
   // much faster daily forecast fetch) fill the hero while wttr is in flight.
   readonly property bool hasConfiguredCoordinates: !isNaN(parseFloat(String(configuredLocationState.latitude))) && !isNaN(parseFloat(String(configuredLocationState.longitude)))
@@ -171,6 +192,8 @@ Panel {
 
   function refreshDailyForecast(sourceReport) {
     if (dailyForecastProc.running) return
+    // Wait for the system timezone; timezoneProc re-triggers this when done.
+    if (timezoneProc.running) return
 
     var lat = parseFloat(String(root.configuredLocationState.latitude))
     var lon = parseFloat(String(root.configuredLocationState.longitude))
@@ -190,7 +213,7 @@ Panel {
       + "&forecast_hours=8"
       + "&current=temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,weather_code,is_day"
       + "&forecast_days=4"
-      + "&timezone=auto"
+      + "&timezone=" + encodeURIComponent(root.systemTimezone || "auto")
     dailyForecastProc.command = ["curl", "-fsS", "--max-time", "5", url]
     dailyForecastProc.running = true
   }
