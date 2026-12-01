@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "iserrano.weather",
   "name": "Weather (Celsius)",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "author": "iserrano",
   "description": "Celsius-only weather pill with the temperature shown in the bar",
   "kinds": [

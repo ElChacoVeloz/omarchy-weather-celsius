@@ -22,6 +22,22 @@ hourly forecast for the next 5 hours in the detail panel.
 omarchy plugin add https://github.com/ElChacoVeloz/omarchy-weather-celsius.git --enable
 ```
 
+## Troubleshooting
+
+If the widget doesn't show up in the bar, it usually has no weather data
+yet. With no saved location, the plugin detects your location from your IP
+address via wttr.in, and when wttr.in is down the widget stays hidden. Save
+a location with coordinates so the plugin can go straight to Open-Meteo:
+
+```
+omarchy-weather-location --set "Houston, TX" 29.77,-95.60
+```
+
+Or click the location name in the panel and search for your city.
+
+Changes to the plugin's files reload its code, but the widget already in
+the bar isn't rebuilt; run `omarchy restart shell` to see them.
+
 ## Remove
 
 ```
@@ -29,6 +45,13 @@ omarchy plugin remove iserrano.weather --yes
 ```
 
 ## Changelog
+
+### 2.0.1
+
+- Fixed: Open-Meteo forecast requests failed with HTTP 403, leaving the
+  widget hidden. Requests now send the system timezone (read with
+  `timedatectl`) instead of `timezone=auto`, falling back to `auto` if
+  it can't be read
 
 ### 2.0.0
 
