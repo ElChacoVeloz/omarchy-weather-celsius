@@ -46,6 +46,14 @@ omarchy plugin remove iserrano.weather --yes
 
 ## Changelog
 
+### 2.0.2
+
+- Fixed: when the shell started before the network was up (e.g. at boot
+  or waking from suspend), the three quick retries ran out and the widget
+  stayed hidden until the next 15-minute refresh. While there is no
+  weather data yet, requests now keep retrying with backoff (2.5 s,
+  doubling up to every 60 s)
+
 ### 2.0.1
 
 - Fixed: Open-Meteo forecast requests failed with HTTP 403, leaving the

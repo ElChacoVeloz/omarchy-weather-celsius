@@ -403,9 +403,17 @@ Panel {
 
   // wttr.in can be slow or flaky, especially for a location it hasn't
   // cached yet. Retry a few times before leaving it to the refresh timer.
+  // While the bar has nothing to show yet (e.g. the shell started before the
+  // network was up), keep retrying with backoff instead of giving up after
+  // three tries and leaving the widget hidden until the next refresh.
+  function retryDelay(attempt) {
+    return Math.min(2500 * Math.pow(2, Math.max(0, attempt - 1)), 60000)
+  }
+
   function scheduleForecastRetry() {
-    if (forecastRetries >= 3) return
+    if (forecastRetries >= 3 && root.label !== "") return
     forecastRetries++
+    forecastRetryTimer.interval = retryDelay(forecastRetries)
     forecastRetryTimer.restart()
   }
 
@@ -419,8 +427,9 @@ Panel {
   // bar icon, so a dropped response (e.g. waking before the network is back)
   // must retry rather than wait out the refresh timer with a stale icon.
   function scheduleDailyForecastRetry() {
-    if (dailyForecastRetries >= 3) return
+    if (dailyForecastRetries >= 3 && root.label !== "") return
     dailyForecastRetries++
+    dailyForecastRetryTimer.interval = retryDelay(dailyForecastRetries)
     dailyForecastRetryTimer.restart()
   }
 
